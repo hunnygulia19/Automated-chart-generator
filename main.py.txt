@@ -1,0 +1,59 @@
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+import schedule
+import time
+import os
+
+CSV_FILE = input("Enter CSV file path (e.g. data.csv): ").strip()
+MODE = input("Enter mode (minute/hour/day): ").strip().lower()
+INTERVAL = int(input("Enter interval (default=1): ") or 1)
+
+OUTPUT_DIR = "output_charts"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+def generate_charts():
+    print("📊 Generating charts...")
+
+    df = pd.read_csv(CSV_FILE)
+
+    plt.figure()
+    sns.lineplot(data=df)
+    plt.title("Line Plot")
+    plt.savefig(f"{OUTPUT_DIR}/line_plot.png")
+
+    plt.figure()
+    sns.countplot(x=df.columns[0], data=df)
+    plt.title("Bar Plot")
+    plt.savefig(f"{OUTPUT_DIR}/bar_plot.png")
+
+    plt.figure()
+    sns.histplot(df[df.columns[1]], bins=10, kde=True)
+    plt.title("Histogram")
+    plt.savefig(f"{OUTPUT_DIR}/histogram.png")
+
+    if len(df.columns) >= 2:
+        plt.figure()
+        sns.scatterplot(x=df.columns[0], y=df.columns[1], data=df)
+        plt.title("Scatter Plot")
+        plt.savefig(f"{OUTPUT_DIR}/scatter_plot.png")
+
+    print(f"✅ Charts saved in {OUTPUT_DIR}")
+
+if MODE == "minute":
+    schedule.every(INTERVAL).minutes.do(generate_charts)
+elif MODE == "hour":
+    schedule.every(INTERVAL).hours.do(generate_charts)
+elif MODE == "day":
+    schedule.every(INTERVAL).days.do(generate_charts)
+else:
+    print("❌ Invalid mode! Use minute/hour/day only.")
+    raise SystemExit
+
+print(f"⏳ Scheduler started... Running every {INTERVAL} {MODE}(s) .")
+
+generate_charts()
+
+while True:
+    schedule.run_pending()
+    time.sleep(1)
